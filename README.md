@@ -99,7 +99,7 @@ Example command to run _Bisq on Docker_ with individual startup settings, a _Doc
 $ docker run -d --rm --name bisq-on-docker \
     -p 3389:3389 \
     -v bisq-on-docker-data:/bisq \
-    -e BISQ_USER=bisq
+    -e BISQ_USER=bisq \
     -e BISQ_PASSWORD=bisqTRADER \
     -e TZ=UTC \
     fflo/bisq-on-docker
