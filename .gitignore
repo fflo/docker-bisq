@@ -1,0 +1,5 @@
+# local build variants that copy the wallpaper from disk
+Dockerfile.local
+*-unsplash.jpg
+
+.DS_Store
