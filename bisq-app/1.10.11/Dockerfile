@@ -3,41 +3,62 @@ FROM fflo/bisq-on-docker:base
 WORKDIR /opt
 
 ARG BISQ_VERSION=1.10.11
-ENV BISQ_DEBFILE Bisq-64bit-$BISQ_VERSION.deb
-ENV BISQ_DOL_URL https://bisq.network/downloads/v$BISQ_VERSION/$BISQ_DEBFILE
-ENV BISQ_ASC_URL https://bisq.network/downloads/v$BISQ_VERSION/$BISQ_DEBFILE.asc
-# signing key (Christoph Atteneder)
-#ENV BISQ_PGP_KEY CB36D7D2EBB2E35D9B75500BCD5DC1C529CDFD3B
-# signing key (Alejandro García)
-ENV BISQ_PGP_KEY B493319106CC3D1F252E19CBF806F422E222AA02
-# signing key (Henrik Jannsen)
-#ENV BISQ_PGP_KEY B8A5D214ADFAA387A14C8BCF02AA2BAE387C8307
+# Fingerprint of the key the release is signed with (Alejandro García).
+# Other Bisq release signing keys:
+#   Henrik Jannsen       B8A5D214ADFAA387A14C8BCF02AA2BAE387C8307
+#   Christoph Atteneder  CB36D7D2EBB2E35D9B75500BCD5DC1C529CDFD3B
+ARG BISQ_PGP_KEY=B493319106CC3D1F252E19CBF806F422E222AA02
+ARG BISQ_RELEASE_URL=https://github.com/bisq-network/bisq/releases/download/v$BISQ_VERSION
 
+# Wallpaper: a URL, or a file in the build context
+# (--build-arg WALLPAPER=dmytro-demidko-eBWzFKahEaU-unsplash.jpg).
 ARG UNSPLASH_WALLPAPER_ID=eBWzFKahEaU
-ENV UNSPLASH_WALLPAPER_URL https://unsplash.com/photos/$UNSPLASH_WALLPAPER_ID/download?force=true
+ARG WALLPAPER=https://unsplash.com/photos/$UNSPLASH_WALLPAPER_ID/download?force=true
 
 # workaround bugfix: xdg-desktop-menu: no writable system menu directory found
 RUN mkdir -p /usr/share/desktop-directories/
 
 # update default wallpaper
-RUN mkdir -p /usr/share/backgrounds/unsplash \
-    && wget -qO /usr/share/backgrounds/unsplash/background.jpg "$UNSPLASH_WALLPAPER_URL" \
-    && if [ -f /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override ]; then \
+# ADD lets the builder fetch the file on the build host instead of inside the
+# target platform, which may be running under emulation.
+ADD --chmod=644 $WALLPAPER /usr/share/backgrounds/unsplash/background.jpg
+RUN if [ -f /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override ]; then \
            sed -i.bak s#"/usr/share/backgrounds/ubuntu-mate-common/Green-Wall-Logo.png"#"/usr/share/backgrounds/unsplash/background.jpg"#g /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override /usr/share/glib-2.0/schemas/30_ubuntu-mate.gschema.override \
                && rm /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override.bak /usr/share/glib-2.0/schemas/30_ubuntu-mate.gschema.override.bak \
-               && glib-compile-schemas /usr/share/glib-2.0/schemas/ ; \ 
+               && glib-compile-schemas /usr/share/glib-2.0/schemas/ ; \
        fi
 
 # install bisq
-RUN mkdir bisq-install && cd bisq-install \
-    && wget -qO $BISQ_DEBFILE "$BISQ_DOL_URL" \
-    && gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys "$BISQ_PGP_KEY" \
-    && wget -qO Bisq.asc "$BISQ_ASC_URL" \
-    && gpg --digest-algo SHA256 --verify Bisq.asc $BISQ_DEBFILE \
-    && dpkg -i $BISQ_DEBFILE \
-    && rm *.deb *.asc \
-    && cd .. || echo "WARNING: Bisq Installation Failed."
+#
+# Bisq only publishes an x86_64 Linux package. On every other platform this
+# step is skipped, so those images contain the desktop without Bisq.
+# On amd64 any failure (download, signature, dependencies) fails the build.
+#
+# The signing key comes from the release itself; what is trusted is the
+# fingerprint pinned in BISQ_PGP_KEY, which the signature has to match.
+# apt-get installs the package together with its dependencies.
+RUN set -eu; \
+    arch="$(dpkg --print-architecture)"; \
+    if [ "$arch" != amd64 ]; then \
+        echo "NOTICE: Bisq $BISQ_VERSION has no Linux package for $arch, building without Bisq."; \
+        exit 0; \
+    fi; \
+    deb="Bisq-64bit-$BISQ_VERSION.deb"; \
+    key="$(printf %s "$BISQ_PGP_KEY" | tail -c 8).asc"; \
+    tmp="$(mktemp -d)"; \
+    export GNUPGHOME="$tmp/gnupg"; \
+    mkdir -m 700 "$GNUPGHOME"; \
+    cd "$tmp"; \
+    for file in "$deb" "$deb.asc" "$key"; do \
+        wget -qO "$file" "$BISQ_RELEASE_URL/$file"; \
+    done; \
+    gpg --batch --import "$key"; \
+    gpg --batch --status-fd 3 --verify "$deb.asc" "$deb" 3> gpg.status; \
+    grep -q "^\[GNUPG:\] VALIDSIG .* $BISQ_PGP_KEY\$" gpg.status; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends "./$deb"; \
+    cd /; \
+    rm -rf "$tmp" /var/lib/apt/lists/*
 
 # enable Bisq autostart
 COPY bisq.desktop /etc/xdg/autostart/bisq.desktop
-
