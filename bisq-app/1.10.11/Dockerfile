@@ -2,7 +2,7 @@ FROM fflo/bisq-on-docker:base
 
 WORKDIR /opt
 
-ARG BISQ_VERSION=1.10.6
+ARG BISQ_VERSION=1.10.11
 ENV BISQ_DEBFILE Bisq-64bit-$BISQ_VERSION.deb
 ENV BISQ_DOL_URL https://bisq.network/downloads/v$BISQ_VERSION/$BISQ_DEBFILE
 ENV BISQ_ASC_URL https://bisq.network/downloads/v$BISQ_VERSION/$BISQ_DEBFILE.asc
@@ -20,17 +20,13 @@ ENV UNSPLASH_WALLPAPER_URL https://unsplash.com/photos/$UNSPLASH_WALLPAPER_ID/do
 RUN mkdir -p /usr/share/desktop-directories/
 
 # update default wallpaper
-RUN mkdir -p /usr/share/backgrounds/unsplash
-COPY dmytro-demidko-eBWzFKahEaU-unsplash.jpg /usr/share/backgrounds/unsplash/background.jpg
-RUN if [ -f /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override ]; then \
+RUN mkdir -p /usr/share/backgrounds/unsplash \
+    && wget -qO /usr/share/backgrounds/unsplash/background.jpg "$UNSPLASH_WALLPAPER_URL" \
+    && if [ -f /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override ]; then \
            sed -i.bak s#"/usr/share/backgrounds/ubuntu-mate-common/Green-Wall-Logo.png"#"/usr/share/backgrounds/unsplash/background.jpg"#g /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override /usr/share/glib-2.0/schemas/30_ubuntu-mate.gschema.override \
                && rm /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override.bak /usr/share/glib-2.0/schemas/30_ubuntu-mate.gschema.override.bak \
                && glib-compile-schemas /usr/share/glib-2.0/schemas/ ; \ 
        fi
-
-# bugfix install wrapper
-# COPY libasound2t64_1.0_all.deb /opt
-# RUN dpkg -i /opt/libasound2t64_1.0_all.deb
 
 # install bisq
 RUN mkdir bisq-install && cd bisq-install \
