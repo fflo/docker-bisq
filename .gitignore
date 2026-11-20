@@ -1,5 +1,5 @@
-# local build variants that copy the wallpaper from disk
+# local build variants that copy the wallpaper from the version directory
 Dockerfile.local
-*-unsplash.jpg
+bisq-app/[0-9]*/*-unsplash.jpg
 
 .DS_Store

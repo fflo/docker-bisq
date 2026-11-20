@@ -1,3 +1,5 @@
+# Build from the repository root:
+#   docker build --build-context wallpaper=bisq-app/wallpaper bisq-app/1.10.11
 FROM fflo/bisq-on-docker:base
 
 WORKDIR /opt
@@ -10,18 +12,13 @@ ARG BISQ_VERSION=1.10.11
 ARG BISQ_PGP_KEY=B493319106CC3D1F252E19CBF806F422E222AA02
 ARG BISQ_RELEASE_URL=https://github.com/bisq-network/bisq/releases/download/v$BISQ_VERSION
 
-# Wallpaper: a URL, or a file in the build context
-# (--build-arg WALLPAPER=dmytro-demidko-eBWzFKahEaU-unsplash.jpg).
-ARG UNSPLASH_WALLPAPER_ID=eBWzFKahEaU
-ARG WALLPAPER=https://unsplash.com/photos/$UNSPLASH_WALLPAPER_ID/download?force=true
-
 # workaround bugfix: xdg-desktop-menu: no writable system menu directory found
 RUN mkdir -p /usr/share/desktop-directories/
 
 # update default wallpaper
-# ADD lets the builder fetch the file on the build host instead of inside the
-# target platform, which may be running under emulation.
-ADD --chmod=644 $WALLPAPER /usr/share/backgrounds/unsplash/background.jpg
+# The picture and its credit are in bisq-app/wallpaper, which is passed to the
+# build as the additional build context "wallpaper".
+COPY --from=wallpaper --chmod=644 dmytro-demidko-eBWzFKahEaU-unsplash.jpg /usr/share/backgrounds/unsplash/background.jpg
 RUN if [ -f /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override ]; then \
            sed -i.bak s#"/usr/share/backgrounds/ubuntu-mate-common/Green-Wall-Logo.png"#"/usr/share/backgrounds/unsplash/background.jpg"#g /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override /usr/share/glib-2.0/schemas/30_ubuntu-mate.gschema.override \
                && rm /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override.bak /usr/share/glib-2.0/schemas/30_ubuntu-mate.gschema.override.bak \
