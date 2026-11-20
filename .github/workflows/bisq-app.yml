@@ -1,9 +1,8 @@
 # Builds the Bisq image that bisq-app/latest points to and pushes it to Docker
 # Hub as <version>, latest and app.
 #
-# Setup: add the repository secret DOCKERHUB_TOKEN (a Docker Hub access token
-# with read and write permission). The Docker Hub user defaults to "fflo"; set
-# the repository variable DOCKERHUB_USERNAME to use another one.
+# Setup: add the repository secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
+# (a Docker Hub access token with read and write permission).
 name: Bisq image
 
 on:
@@ -49,7 +48,7 @@ jobs:
       - name: Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME || 'fflo' }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Set up QEMU
@@ -62,6 +61,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: bisq-app/${{ steps.version.outputs.version }}
+          build-contexts: |
+            wallpaper=bisq-app/wallpaper
           platforms: ${{ env.PLATFORMS }}
           push: true
           tags: |
