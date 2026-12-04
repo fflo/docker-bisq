@@ -10,6 +10,9 @@ XDG_RUNTIME_DIR="/run/user/$(id -u)"
 export XDG_RUNTIME_DIR
 # no accessibility bus in this session
 export NO_AT_BRIDGE=1
+# No OpenGL either: there is no graphics card, and GTK would otherwise load a
+# software OpenGL driver when Bisq opens the display.
+export GDK_GL=disable
 
 openbox &
 

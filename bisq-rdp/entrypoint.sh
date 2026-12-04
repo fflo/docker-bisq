@@ -3,8 +3,8 @@
 # and login users of this container and runs xrdp until the container stops.
 #
 #   BISQ_USER             login name (default: bisq)
-#   BISQ_PASSWORD         its password (default: generated and printed to
-#                         the log)
+#   BISQ_PASSWORD         its password (default: generated and shown in the
+#                         log under "Bisq RDP login")
 #   BISQ_USE_TOR_SANDBOX  false to run Tor without Bisq's sandbox, see
 #                         common/bisq-options.sh
 #   TZ                    time zone (default: UTC)
@@ -19,16 +19,24 @@ log() {
     echo "bisq-on-docker: $*"
 }
 
+# what the log says about each login, see show_logins
+logins=()
+
 create_user() {
-    local user=$1 password=$2 home data
-    if ! id "$user" >/dev/null 2>&1; then
+    local user=$1 password=$2 home data shown
+    if id "$user" >/dev/null 2>&1; then
+        shown="unchanged since the first start of this container"
+    else
         useradd --create-home --shell /bin/bash "$user"
         if [ -z "$password" ]; then
             password="$(head -c 12 /dev/urandom | base64)"
-            log "generated password for user '$user': $password"
+            shown="$password  (generated, shown only this once)"
+        else
+            shown="as configured"
         fi
         echo "$user:$password" | chpasswd
     fi
+    logins+=("$user" "$shown")
     # Bisq keeps its data in ~/.local/share/Bisq: put that into the volume.
     home="$(getent passwd "$user" | cut -d: -f6)"
     data="/bisq/$user"
@@ -38,6 +46,19 @@ create_user() {
         ln -s "$data" "$home/.local/share/Bisq"
     fi
     install -d -o "$user" -g "$user" -m 700 "/run/user/$(id -u "$user")"
+}
+
+show_logins() {
+    local line=---------------------------------------------------------------- i
+    log "$line"
+    log "Bisq RDP login"
+    log "  connect:   remote desktop client to <host>:<published port>"
+    log "             (port 3389 of the container)"
+    for ((i = 0; i < ${#logins[@]}; i += 2)); do
+        log "  user:      ${logins[i]}"
+        log "  password:  ${logins[i + 1]}"
+    done
+    log "$line"
 }
 
 stop() {
@@ -97,6 +118,8 @@ fi
 
 # options for Bisq from the environment
 /usr/local/bin/bisq-options
+
+show_logins
 
 # show the xrdp logs in the container log
 tail -q -n 0 -F /var/log/xrdp.log /var/log/xrdp-sesman.log 2>/dev/null &

@@ -55,6 +55,16 @@ mkdir -p /usr/share/applications /usr/share/desktop-directories
 # shellcheck disable=SC2086
 apt-get install -y --no-install-recommends "./$deb" ${BISQ_RUNTIME_PACKAGES:-}
 
+# A container has no graphics card. Bisq's user interface (JavaFX) would still
+# try OpenGL first, which then runs in software or fails with a long error
+# message: let it draw with its own software renderer right away.
+cfg=/opt/bisq/lib/app/Bisq.cfg
+sed -i '/^\[JavaOptions\]$/a java-options=-Dprism.order=sw' "$cfg"
+if ! grep -qx 'java-options=-Dprism.order=sw' "$cfg"; then
+    echo "ERROR: could not set the software renderer in $cfg." >&2
+    exit 1
+fi
+
 cd /
 rm -rf "$tmp"
 if [ -n "$tools" ]; then

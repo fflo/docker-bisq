@@ -21,16 +21,43 @@ fi
 # Login for the web interface. The base image keeps its users in this file;
 # other ways to manage them are described in its documentation.
 passwords=/config/webauth-htpasswd
-if is-bool-val-true "${WEB_AUTHENTICATION:-0}" \
-    && [ -z "${WEB_AUTHENTICATION_USERNAME:-}" ]; then
+if ! is-bool-val-true "${WEB_AUTHENTICATION:-0}"; then
+    shown_user="none"
+    shown="none: WEB_AUTHENTICATION is off, whoever reaches the port can use Bisq"
+elif [ -n "${WEB_AUTHENTICATION_USERNAME:-}" ]; then
+    shown_user="$WEB_AUTHENTICATION_USERNAME"
+    shown="as set with WEB_AUTHENTICATION_PASSWORD"
+else
+    shown_user="$user"
     password="${BISQ_PASSWORD:-}"
-    if [ -z "$password" ] && [ ! -s "$passwords" ]; then
+    if [ -n "$password" ]; then
+        shown="as set with BISQ_PASSWORD"
+    elif [ -s "$passwords" ]; then
+        shown="unchanged since the first start of this container"
+    else
         password="$(head -c 12 /dev/urandom | base64)"
-        echo "generated password for user '$user': $password"
+        shown="$password  (generated, shown only this once)"
     fi
     if [ -n "$password" ]; then
         [ -f "$passwords" ] || touch "$passwords"
         chmod 600 "$passwords"
-        echo "$password" | htpasswd -i "$passwords" "$user"
+        if ! result="$(echo "$password" | htpasswd -i "$passwords" "$user" 2>&1)"; then
+            echo "$result" >&2
+            exit 1
+        fi
     fi
 fi
+
+if is-bool-val-true "${SECURE_CONNECTION:-0}"; then
+    scheme=https
+else
+    scheme=http
+fi
+line=----------------------------------------------------------------
+echo "$line"
+echo "Bisq web login"
+echo "  open:      $scheme://<host>:<published port>"
+echo "             (port ${WEB_LISTENING_PORT:-5800} of the container)"
+echo "  user:      $shown_user"
+echo "  password:  $shown"
+echo "$line"

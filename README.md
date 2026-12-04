@@ -192,6 +192,12 @@ $ docker run -d --name bisq-web --stop-timeout 70 \
     -p 5800:5800 -v bisq-on-docker-data:/bisq bisq-web
 ```
 
+Both write their login to the container log when they start. A generated password is shown only at the first start of a container:
+```
+$ docker logs bisq-web 2>&1 | grep -A 5 "Bisq web login"
+$ docker logs bisq-rdp 2>&1 | grep -A 5 "Bisq RDP login"
+```
+
 ## Honors
 
 _Bisq on Docker_ is based on the awesome work of rattydave. Thank you!

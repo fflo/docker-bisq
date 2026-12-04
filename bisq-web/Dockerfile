@@ -9,8 +9,8 @@
 #       -v bisq-on-docker-data:/bisq bisq-web
 #
 #   BISQ_USER             login name (default: bisq)
-#   BISQ_PASSWORD         its password (default: generated and printed to
-#                         the log)
+#   BISQ_PASSWORD         its password (default: generated and shown in the
+#                         log under "Bisq web login")
 #   BISQ_USE_TOR_SANDBOX  false to run Tor without Bisq's sandbox, see
 #                         common/bisq-options.sh
 #   TZ                    time zone (default: UTC)
