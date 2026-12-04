@@ -18,6 +18,9 @@ RUN mkdir -p /usr/share/desktop-directories/
 # update default wallpaper
 # The picture and its credit are in bisq-app/wallpaper, which is passed to the
 # build as the additional build context "wallpaper".
+# The directory is created first: COPY --chmod would give it the file's mode,
+# and the desktop user could then not open the picture.
+RUN mkdir -p /usr/share/backgrounds/unsplash
 COPY --from=wallpaper --chmod=644 dmytro-demidko-eBWzFKahEaU-unsplash.jpg /usr/share/backgrounds/unsplash/background.jpg
 RUN if [ -f /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override ]; then \
            sed -i.bak s#"/usr/share/backgrounds/ubuntu-mate-common/Green-Wall-Logo.png"#"/usr/share/backgrounds/unsplash/background.jpg"#g /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override /usr/share/glib-2.0/schemas/30_ubuntu-mate.gschema.override \
