@@ -174,6 +174,24 @@ $ docker run -d --rm --name bisq-on-docker \
     fflo/bisq-on-docker
 ```
 
+## Variants in testing
+
+Two further images are being tried out. They are not published: build them from the root of this repository. Both exist for linux/amd64 only and use the same environment variables and the same `/bisq` volume as the image described above.
+
+`bisq-rdp` is accessed with RDP like the image above. It is based on _Ubuntu_ 24.04 with _xrdp_ from its packages and has no desktop: the session shows only _Bisq_.
+```
+$ docker build --platform linux/amd64 -f bisq-rdp/Dockerfile -t bisq-rdp .
+$ docker run -d --name bisq-rdp --stop-timeout 60 \
+    -p 3389:3389 -v bisq-on-docker-data:/bisq bisq-rdp
+```
+
+`bisq-web` shows _Bisq_ in a web browser at `https://localhost:5800`, with the same user name and password as login. It is based on [jlesage/baseimage-gui](https://github.com/jlesage/docker-baseimage-gui), whose environment variables apply as well.
+```
+$ docker build --platform linux/amd64 -f bisq-web/Dockerfile -t bisq-web .
+$ docker run -d --name bisq-web --stop-timeout 70 \
+    -p 5800:5800 -v bisq-on-docker-data:/bisq bisq-web
+```
+
 ## Honors
 
 _Bisq on Docker_ is based on the awesome work of rattydave. Thank you!

@@ -4,8 +4,8 @@
 # Build from the repository root (Bisq only exists for amd64):
 #   docker build --platform linux/amd64 -f bisq-rdp/Dockerfile -t bisq-rdp .
 #
-# Run it like the previous image (BISQ_USER, BISQ_PASSWORD, TZ, port 3389,
-# data in /bisq):
+# Run it like the previous image (BISQ_USER, BISQ_PASSWORD,
+# BISQ_USE_TOR_SANDBOX, TZ, port 3389, data in /bisq):
 #   docker run -d --name bisq-rdp --stop-timeout 60 -p 3389:3389 \
 #       -v bisq-on-docker-data:/bisq bisq-rdp
 FROM ubuntu:24.04
@@ -55,6 +55,8 @@ RUN awk '/^\[/ { skip = ($0 == "[Xvnc]" || $0 == "[vnc-any]" || $0 == "[neutrino
         '<openbox_menu xmlns="http://openbox.org/3.4/menu"><menu id="root-menu" label="Bisq"/></openbox_menu>' \
         > /etc/xdg/openbox/menu.xml
 
+COPY --chmod=755 common/bisq-options.sh /usr/local/bin/bisq-options
+COPY --chmod=755 common/start-bisq.sh /usr/local/bin/start-bisq
 COPY --chmod=755 bisq-rdp/startwm.sh /etc/xrdp/startwm.sh
 COPY --chmod=755 bisq-rdp/entrypoint.sh /usr/local/bin/entrypoint.sh
 

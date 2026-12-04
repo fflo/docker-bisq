@@ -2,9 +2,12 @@
 # Container start of the RDP variant: sets the time zone, creates the keys
 # and login users of this container and runs xrdp until the container stops.
 #
-#   BISQ_USER      login name (default: bisq)
-#   BISQ_PASSWORD  its password (default: generated and printed to the log)
-#   TZ             time zone (default: UTC)
+#   BISQ_USER             login name (default: bisq)
+#   BISQ_PASSWORD         its password (default: generated and printed to
+#                         the log)
+#   BISQ_USE_TOR_SANDBOX  false to run Tor without Bisq's sandbox, see
+#                         common/bisq-options.sh
+#   TZ                    time zone (default: UTC)
 #
 # A file /root/createusers.txt with one "username:password" per line
 # replaces BISQ_USER and BISQ_PASSWORD.
@@ -91,6 +94,9 @@ if [ -f /root/createusers.txt ]; then
 else
     create_user "${BISQ_USER:-bisq}" "${BISQ_PASSWORD:-}"
 fi
+
+# options for Bisq from the environment
+/usr/local/bin/bisq-options
 
 # show the xrdp logs in the container log
 tail -q -n 0 -F /var/log/xrdp.log /var/log/xrdp-sesman.log 2>/dev/null &

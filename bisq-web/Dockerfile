@@ -8,9 +8,12 @@
 #   docker run -d --name bisq-web --stop-timeout 70 -p 5800:5800 \
 #       -v bisq-on-docker-data:/bisq bisq-web
 #
-#   BISQ_USER      login name (default: bisq)
-#   BISQ_PASSWORD  its password (default: generated and printed to the log)
-#   TZ             time zone (default: UTC)
+#   BISQ_USER             login name (default: bisq)
+#   BISQ_PASSWORD         its password (default: generated and printed to
+#                         the log)
+#   BISQ_USE_TOR_SANDBOX  false to run Tor without Bisq's sandbox, see
+#                         common/bisq-options.sh
+#   TZ                    time zone (default: UTC)
 # and the variables of the base image, see
 # https://github.com/jlesage/docker-baseimage-gui#environment-variables
 FROM jlesage/baseimage-gui:ubuntu-24.04-v4
@@ -21,15 +24,13 @@ ARG BISQ_PGP_KEY=B493319106CC3D1F252E19CBF806F422E222AA02
 # Empty: download from the Bisq releases on GitHub.
 ARG BISQ_RELEASE_URL=
 
-# Bisq; libgtk is needed by its bundled Java runtime to open a window,
-# wmctrl by startapp.sh. dbus-x11 keeps apt from installing systemd as the
-# provider of the D-Bus session.
-# In the base image /var/log and /var/tmp are links into /config whose
-# targets do not exist during the build, but package scripts write there.
-RUN --mount=type=bind,source=common/install-bisq.sh,target=/tmp/install-bisq.sh \
-    mkdir -p "$(readlink -m /var/log)" "$(readlink -m /var/tmp)" \
-    && BISQ_RUNTIME_PACKAGES="libgtk-3-0t64 wmctrl dbus-x11" sh /tmp/install-bisq.sh
+# Bisq, see bisq-web/install.sh
+RUN --mount=type=bind,source=common/install-bisq.sh,target=/tmp/bisq/install-bisq.sh \
+    --mount=type=bind,source=bisq-web/install.sh,target=/tmp/bisq/install.sh \
+    sh /tmp/bisq/install.sh
 
+COPY --chmod=755 common/bisq-options.sh /usr/local/bin/bisq-options
+COPY --chmod=755 common/start-bisq.sh /usr/local/bin/start-bisq
 COPY --chmod=755 bisq-web/startapp.sh /startapp.sh
 COPY --chmod=755 bisq-web/cont-init.sh /etc/cont-init.d/05-bisq.sh
 # Only Bisq's main window is shown maximized and without a title bar, not

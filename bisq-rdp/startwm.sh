@@ -25,6 +25,6 @@ done 2>/dev/null &
 # Bisq writes its log to bisq.log in its data directory; only errors go to
 # the container log.
 while [ ! -e /run/bisq-on-docker.stopping ]; do
-    /opt/bisq/bin/Bisq > /dev/null
+    /usr/local/bin/start-bisq > /dev/null
     sleep 3
 done
