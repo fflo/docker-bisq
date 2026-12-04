@@ -22,9 +22,13 @@ ARG BISQ_PGP_KEY=B493319106CC3D1F252E19CBF806F422E222AA02
 ARG BISQ_RELEASE_URL=
 
 # Bisq; libgtk is needed by its bundled Java runtime to open a window,
-# wmctrl by startapp.sh.
+# wmctrl by startapp.sh. dbus-x11 keeps apt from installing systemd as the
+# provider of the D-Bus session.
+# In the base image /var/log and /var/tmp are links into /config whose
+# targets do not exist during the build, but package scripts write there.
 RUN --mount=type=bind,source=common/install-bisq.sh,target=/tmp/install-bisq.sh \
-    BISQ_RUNTIME_PACKAGES="libgtk-3-0t64 wmctrl" sh /tmp/install-bisq.sh
+    mkdir -p "$(readlink -m /var/log)" "$(readlink -m /var/tmp)" \
+    && BISQ_RUNTIME_PACKAGES="libgtk-3-0t64 wmctrl dbus-x11" sh /tmp/install-bisq.sh
 
 COPY --chmod=755 bisq-web/startapp.sh /startapp.sh
 COPY --chmod=755 bisq-web/cont-init.sh /etc/cont-init.d/05-bisq.sh
