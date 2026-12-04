@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Exec=/opt/bisq/bin/Bisq
+Exec=/usr/local/bin/start-bisq
 Hidden=false
 X-MATE-Autostart-enabled=true
 Name[C]=Bisq

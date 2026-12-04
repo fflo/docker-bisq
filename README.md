@@ -98,6 +98,7 @@ $ docker run -d --name bisq-on-docker \
 _Bisq on Docker_ can be configured using the following environment variables:
 - BISQ_USER to setup a bisq user (default: bisq)
 - BISQ_PASSWORD to configure a password (default: random auto-generated, pushed to container log)
+- BISQ_USE_TOR_SANDBOX to turn the sandbox that _Bisq_ runs _Tor_ in off (`false`) or on (`true`), see [Tor sandbox](#tor-sandbox) (default: on)
 - TZ to adapt the timezone (default: UTC)
 
 Example command to run _Bisq on Docker_ with individual startup settings, a _Docker_ data container with the name `bisq-on-docker-data` and with the _Docker_ setting to auto-remove the container image of `bisq-on-docker` on stop signal:
@@ -152,6 +153,24 @@ $ docker run -d --rm --name bisq-on-docker \
    -v "$PWD/bisq:/bisq" fflo/bisq-on-docker
 $ ls -alh ./bisq
 ```
+
+### Tor sandbox
+
+Since version 1.10.11 _Bisq_ runs _Tor_ in a sandbox. On _Linux_ this sandbox needs _Landlock_, a feature of the kernel (_Linux_ 5.13 or newer). A container has no kernel of its own: it uses the kernel of the machine that _Docker_ runs on, so the image cannot provide it.
+
+If the kernel does not offer _Landlock_ to the container, _Bisq_ does not start _Tor_ and shows the message "Tor cannot run with sandbox protection". This was seen with _Docker Desktop_ on a Mac with Apple silicon, where the image runs under emulation.
+
+To use _Bisq on Docker_ on such a host, start the container with `BISQ_USE_TOR_SANDBOX=false`:
+```
+$ docker run -d --rm --name bisq-on-docker \
+    -p 3389:3389 -v bisq-on-docker-data:/bisq \
+    -e BISQ_USE_TOR_SANDBOX=false \
+    fflo/bisq-on-docker
+```
+
+**_Tor_ then runs without this protection, as it did in all versions before 1.10.11: with all rights of the _Bisq_ user inside the container, which include access to the wallet. Only turn the sandbox off where it cannot work.** The container log shows a line when the sandbox is turned off this way.
+
+Without the variable _Bisq_ decides itself, which means that the sandbox is on.
 
 ## Honors
 

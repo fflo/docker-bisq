@@ -61,5 +61,16 @@ RUN set -eu; \
     cd /; \
     rm -rf "$tmp" /var/lib/apt/lists/*
 
+# Bisq is started through start-bisq, also from the menu. It adds the options
+# that /root/startup.sh derives from the environment (BISQ_USE_TOR_SANDBOX);
+# the base image runs that script when the container starts.
+COPY --chmod=755 start-bisq.sh /usr/local/bin/start-bisq
+COPY --chmod=755 bisq-options.sh /root/startup.sh
+RUN for file in /opt/bisq/lib/bisq-Bisq.desktop /usr/share/applications/bisq-Bisq.desktop; do \
+        if [ -f "$file" ]; then \
+            sed -i 's#^Exec=.*#Exec=/usr/local/bin/start-bisq#' "$file"; \
+        fi; \
+    done
+
 # enable Bisq autostart
 COPY bisq.desktop /etc/xdg/autostart/bisq.desktop
