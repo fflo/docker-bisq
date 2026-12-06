@@ -57,9 +57,28 @@ RUN set -eu; \
     gpg --batch --status-fd 3 --verify "$deb.asc" "$deb" 3> gpg.status; \
     grep -q "^\[GNUPG:\] VALIDSIG .* $BISQ_PGP_KEY\$" gpg.status; \
     apt-get update; \
-    apt-get install -y --no-install-recommends "./$deb"; \
+    apt-get install -y --no-install-recommends "./$deb" unzip; \
     cd /; \
     rm -rf "$tmp" /var/lib/apt/lists/*
+
+# A copy of Bisq's sandbox program and of its policy for Tor, from the package
+# just installed. /root/startup.sh asks it when the container starts whether
+# the host can provide the sandbox. Without the copy that question stays open
+# and the sandbox stays on.
+RUN set -eu; \
+    probe=/usr/local/lib/bisq-on-docker; \
+    mkdir -p "$probe"; \
+    for jar in /opt/bisq/lib/app/tor-*.jar; do \
+        if unzip -l "$jar" sandy/linux_x86_64/sandy > /dev/null 2>&1; then \
+            unzip -o -q "$jar" sandy/linux_x86_64/sandy sandy/policy/linux.toml sandy/SHA256SUMS -d "$probe"; \
+        fi; \
+    done; \
+    if (cd "$probe/sandy" 2> /dev/null && sha256sum --check --quiet SHA256SUMS); then \
+        chmod 755 "$probe/sandy/linux_x86_64/sandy"; \
+    else \
+        echo "NOTICE: no sandbox program found in Bisq $BISQ_VERSION, BISQ_USE_TOR_SANDBOX=auto cannot check the host."; \
+        rm -rf "$probe/sandy"; \
+    fi
 
 # Bisq is started through start-bisq, also from the menu. It adds the options
 # that /root/startup.sh derives from the environment (BISQ_USE_TOR_SANDBOX);
