@@ -5,8 +5,8 @@
 #   BISQ_USER             login name (default: bisq)
 #   BISQ_PASSWORD         its password (default: generated and shown in the
 #                         log under "Bisq RDP login")
-#   BISQ_USE_TOR_SANDBOX  false to run Tor without Bisq's sandbox, see
-#                         common/bisq-options.sh
+#   BISQ_USE_TOR_SANDBOX  auto, true or false: whether Bisq runs Tor in its
+#                         sandbox, see common/bisq-options.sh (default: auto)
 #   TZ                    time zone (default: UTC)
 #
 # A file /root/createusers.txt with one "username:password" per line

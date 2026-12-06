@@ -25,7 +25,7 @@ apt-get update
 
 # Tools that are only needed here are removed again at the end.
 tools=""
-for tool in wget gpg gpgv; do
+for tool in wget gpg gpgv unzip; do
     command -v "$tool" >/dev/null || tools="$tools $tool"
 done
 # shellcheck disable=SC2086
@@ -63,6 +63,24 @@ sed -i '/^\[JavaOptions\]$/a java-options=-Dprism.order=sw' "$cfg"
 if ! grep -qx 'java-options=-Dprism.order=sw' "$cfg"; then
     echo "ERROR: could not set the software renderer in $cfg." >&2
     exit 1
+fi
+
+# A copy of Bisq's sandbox program and of its policy for Tor, from the package
+# just installed. bisq-options asks it when the container starts whether the
+# host can provide the sandbox. Without the copy that question stays open and
+# the sandbox stays on.
+probe=/usr/local/lib/bisq-on-docker
+mkdir -p "$probe"
+for jar in /opt/bisq/lib/app/tor-*.jar; do
+    if unzip -l "$jar" sandy/linux_x86_64/sandy > /dev/null 2>&1; then
+        unzip -o -q "$jar" sandy/linux_x86_64/sandy sandy/policy/linux.toml sandy/SHA256SUMS -d "$probe"
+    fi
+done
+if (cd "$probe/sandy" 2> /dev/null && sha256sum --check --quiet SHA256SUMS); then
+    chmod 755 "$probe/sandy/linux_x86_64/sandy"
+else
+    echo "NOTICE: no sandbox program found in Bisq $BISQ_VERSION, BISQ_USE_TOR_SANDBOX=auto cannot check the host."
+    rm -rf "$probe/sandy"
 fi
 
 cd /
