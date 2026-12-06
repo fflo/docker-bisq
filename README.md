@@ -191,6 +191,7 @@ $ docker build --platform linux/amd64 -f bisq-web/Dockerfile -t bisq-web .
 $ docker run -d --name bisq-web --stop-timeout 70 \
     -p 5800:5800 -v bisq-on-docker-data:/bisq bisq-web
 ```
+`bisq-web` draws _Bisq_ with 20 frames per second instead of 60, because every frame is encoded and sent to the browser. `BISQ_FRAME_RATE` sets another rate from 1 to 60.
 
 Both write their login to the container log when they start. A generated password is shown only at the first start of a container:
 ```

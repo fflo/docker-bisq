@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs as root when the container starts, before the base image sets up its
 # web login: creates Bisq's data directory, the options Bisq is started with
-# and the login user.
+# and the login user, and sets the frame rate of Bisq's user interface.
 set -eu
 
 user="${BISQ_USER:-bisq}"
@@ -17,6 +17,22 @@ fi
 
 # options for Bisq, with BISQ_USE_TOR_SANDBOX from the environment
 /usr/local/bin/bisq-options "--appDataDir=$data"
+
+# Frame rate of Bisq's user interface. Every frame is encoded and sent to the
+# browser, so fewer frames mean less work for the container. Bisq's own rate
+# is 60 frames per second.
+default_rate=20
+rate="${BISQ_FRAME_RATE:-$default_rate}"
+case "$rate" in
+    *[!0-9]*) rate=0 ;;
+esac
+if [ "$rate" -lt 1 ] || [ "$rate" -gt 60 ]; then
+    echo "ignoring BISQ_FRAME_RATE=${BISQ_FRAME_RATE:-}, expected a number from 1 to 60" >&2
+    rate="$default_rate"
+fi
+cfg=/opt/bisq/lib/app/Bisq.cfg
+sed -i '/^java-options=-Djavafx\.animation\.pulse=/d' "$cfg"
+sed -i "/^\[JavaOptions\]\$/a java-options=-Djavafx.animation.pulse=$rate" "$cfg"
 
 # Login for the web interface. The base image keeps its users in this file;
 # other ways to manage them are described in its documentation.

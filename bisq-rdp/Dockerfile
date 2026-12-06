@@ -57,6 +57,7 @@ RUN awk '/^\[/ { skip = ($0 == "[Xvnc]" || $0 == "[vnc-any]" || $0 == "[neutrino
 
 COPY --chmod=755 common/bisq-options.sh /usr/local/bin/bisq-options
 COPY --chmod=755 common/start-bisq.sh /usr/local/bin/start-bisq
+COPY --chmod=755 common/fit-window.sh /usr/local/bin/bisq-fit-window
 COPY --chmod=755 bisq-rdp/startwm.sh /etc/xrdp/startwm.sh
 COPY --chmod=755 bisq-rdp/entrypoint.sh /usr/local/bin/entrypoint.sh
 

@@ -16,14 +16,8 @@ export GDK_GL=disable
 
 openbox &
 
-# Keep Bisq's main window maximized. Bisq does not allow its window to be
-# resized while one of its dialogs is open, so only ask when it is the only
-# window.
-while sleep 2; do
-    if [ "$(wmctrl -l | wc -l)" = 1 ]; then
-        wmctrl -F -r Bisq -b add,maximized_vert,maximized_horz
-    fi
-done 2>/dev/null &
+# Bisq's main window fills the screen.
+/usr/local/bin/bisq-fit-window &
 
 # Bisq writes its log to bisq.log in its data directory; only errors go to
 # the container log.

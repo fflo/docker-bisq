@@ -13,6 +13,8 @@
 #                         log under "Bisq web login")
 #   BISQ_USE_TOR_SANDBOX  false to run Tor without Bisq's sandbox, see
 #                         common/bisq-options.sh
+#   BISQ_FRAME_RATE       frames per second of Bisq's user interface, 1 to 60
+#                         (default: 20; Bisq's own rate is 60)
 #   TZ                    time zone (default: UTC)
 # and the variables of the base image, see
 # https://github.com/jlesage/docker-baseimage-gui#environment-variables
@@ -31,6 +33,7 @@ RUN --mount=type=bind,source=common/install-bisq.sh,target=/tmp/bisq/install-bis
 
 COPY --chmod=755 common/bisq-options.sh /usr/local/bin/bisq-options
 COPY --chmod=755 common/start-bisq.sh /usr/local/bin/start-bisq
+COPY --chmod=755 common/fit-window.sh /usr/local/bin/bisq-fit-window
 COPY --chmod=755 bisq-web/startapp.sh /startapp.sh
 COPY --chmod=755 bisq-web/cont-init.sh /etc/cont-init.d/05-bisq.sh
 # Only Bisq's main window is shown maximized and without a title bar, not
