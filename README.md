@@ -22,6 +22,12 @@ More information about _Bisq on Docker_ can be found here. [3]
 _Bisq on Docker_ needs at least 2GB of free RAM and 4GB of free disk space.
 It’s required to forward (expose) a TCP port to the _Bisq on Docker_ TCP port 3389 for remote access using RDP.
 
+### Platform
+
+_Bisq on Docker_ is published for linux/amd64 (x86_64) only, because _Bisq_ has a _Linux_ package for this platform only.
+
+On other hosts _Docker_ can run the image under emulation, which is slow and does not work everywhere: on a Mac with Apple silicon (_Docker Desktop_ with _Rosetta_) the remote desktop session froze after the login in our tests.
+
 ### Warning
 
 The _Bisq_ desktop application contains a _Bitcoin_ and _DAO_ wallet.

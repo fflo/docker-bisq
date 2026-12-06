@@ -1,5 +1,6 @@
 # Build from the repository root:
-#   docker build --build-context wallpaper=bisq-app/wallpaper bisq-app/1.10.11
+#   docker build --platform linux/amd64 \
+#       --build-context wallpaper=bisq-app/wallpaper bisq-app/1.10.11
 FROM fflo/bisq-on-docker:base
 
 WORKDIR /opt
@@ -30,9 +31,9 @@ RUN if [ -f /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override ]; then 
 
 # install bisq
 #
-# Bisq only publishes an x86_64 Linux package. On every other platform this
-# step is skipped, so those images contain the desktop without Bisq.
-# On amd64 any failure (download, signature, dependencies) fails the build.
+# Bisq only publishes an x86_64 Linux package, so this image can only be built
+# for linux/amd64. Any failure (download, signature, dependencies) fails the
+# build.
 #
 # The signing key comes from the release itself; what is trusted is the
 # fingerprint pinned in BISQ_PGP_KEY, which the signature has to match.
@@ -40,8 +41,8 @@ RUN if [ -f /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override ]; then 
 RUN set -eu; \
     arch="$(dpkg --print-architecture)"; \
     if [ "$arch" != amd64 ]; then \
-        echo "NOTICE: Bisq $BISQ_VERSION has no Linux package for $arch, building without Bisq."; \
-        exit 0; \
+        echo "ERROR: Bisq $BISQ_VERSION has no Linux package for $arch. Build with --platform linux/amd64." >&2; \
+        exit 1; \
     fi; \
     deb="Bisq-64bit-$BISQ_VERSION.deb"; \
     key="$(printf %s "$BISQ_PGP_KEY" | tail -c 8).asc"; \
