@@ -1,0 +1,73 @@
+# Build from the repository root:
+#   docker build --platform linux/amd64 \
+#       --build-context wallpaper=bisq-app/wallpaper bisq-app/1.10.13
+FROM fflo/bisq-on-docker:base
+
+WORKDIR /opt
+
+ARG BISQ_VERSION=1.10.13
+# Fingerprint of the key the release is signed with (Alejandro García).
+# Other Bisq release signing keys:
+#   Henrik Jannsen       B8A5D214ADFAA387A14C8BCF02AA2BAE387C8307
+#   Christoph Atteneder  CB36D7D2EBB2E35D9B75500BCD5DC1C529CDFD3B
+ARG BISQ_PGP_KEY=B493319106CC3D1F252E19CBF806F422E222AA02
+ARG BISQ_RELEASE_URL=https://github.com/bisq-network/bisq/releases/download/v$BISQ_VERSION
+# Where the signing key is taken from when the release does not contain it, as
+# is the case for 1.10.13: the address that Bisq's documentation gives.
+ARG BISQ_PGP_KEY_URL=https://bisq.network/pubkey
+
+# workaround bugfix: xdg-desktop-menu: no writable system menu directory found
+RUN mkdir -p /usr/share/desktop-directories/
+
+# update default wallpaper
+# The picture and its credit are in bisq-app/wallpaper, which is passed to the
+# build as the additional build context "wallpaper".
+# The directory is created first: COPY --chmod would give it the file's mode,
+# and the desktop user could then not open the picture.
+RUN mkdir -p /usr/share/backgrounds/unsplash
+COPY --from=wallpaper --chmod=644 dmytro-demidko-eBWzFKahEaU-unsplash.jpg /usr/share/backgrounds/unsplash/background.jpg
+RUN if [ -f /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override ]; then \
+           sed -i.bak s#"/usr/share/backgrounds/ubuntu-mate-common/Green-Wall-Logo.png"#"/usr/share/backgrounds/unsplash/background.jpg"#g /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override /usr/share/glib-2.0/schemas/30_ubuntu-mate.gschema.override \
+               && rm /usr/share/glib-2.0/schemas/20_mate-ubuntu.gschema.override.bak /usr/share/glib-2.0/schemas/30_ubuntu-mate.gschema.override.bak \
+               && glib-compile-schemas /usr/share/glib-2.0/schemas/ ; \
+       fi
+
+# install bisq
+#
+# Bisq only publishes an x86_64 Linux package, so this image can only be built
+# for linux/amd64. Any failure (download, signature, dependencies) fails the
+# build.
+#
+# The signing key comes from the release, or from BISQ_PGP_KEY_URL when the
+# release has none; what is trusted is the fingerprint pinned in BISQ_PGP_KEY,
+# which the signature has to match.
+# apt-get installs the package together with its dependencies.
+RUN set -eu; \
+    arch="$(dpkg --print-architecture)"; \
+    if [ "$arch" != amd64 ]; then \
+        echo "ERROR: Bisq $BISQ_VERSION has no Linux package for $arch. Build with --platform linux/amd64." >&2; \
+        exit 1; \
+    fi; \
+    deb="Bisq-64bit-$BISQ_VERSION.deb"; \
+    key="$(printf %s "$BISQ_PGP_KEY" | tail -c 8).asc"; \
+    tmp="$(mktemp -d)"; \
+    export GNUPGHOME="$tmp/gnupg"; \
+    mkdir -m 700 "$GNUPGHOME"; \
+    cd "$tmp"; \
+    for file in "$deb" "$deb.asc"; do \
+        wget -qO "$file" "$BISQ_RELEASE_URL/$file"; \
+    done; \
+    if ! wget -qO "$key" "$BISQ_RELEASE_URL/$key"; then \
+        echo "NOTICE: the release has no $key, taking it from $BISQ_PGP_KEY_URL"; \
+        wget -qO "$key" "$BISQ_PGP_KEY_URL/$key"; \
+    fi; \
+    gpg --batch --import "$key"; \
+    gpg --batch --status-fd 3 --verify "$deb.asc" "$deb" 3> gpg.status; \
+    grep -q "^\[GNUPG:\] VALIDSIG .* $BISQ_PGP_KEY\$" gpg.status; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends "./$deb"; \
+    cd /; \
+    rm -rf "$tmp" /var/lib/apt/lists/*
+
+# enable Bisq autostart
+COPY bisq.desktop /etc/xdg/autostart/bisq.desktop
